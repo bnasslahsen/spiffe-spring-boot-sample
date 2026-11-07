@@ -5,7 +5,7 @@ These tests run the sample on the infrastructure it targets, using
 
 | Leg | Where | Identity backend |
 |---|---|---|
-| SWA | k3s VM of an `SMS-SPIFFE-K8S` session | CyberArk SWA `swa-server` + `swa-agent` (any release dir, e.g. v1.2.3) over the Workload API |
+| SWA | k3s VM of an `SMS-SPIFFE-K8S` session | IDIRA SWA `swa-server` + `swa-agent` (any release dir, e.g. v1.2.3) over the Workload API |
 | SPIRE | the same k3s VM | SPIRE server + agent + CSI driver (`spiffe/helm-charts-hardened`), trust domain `spire-e2e.demo` |
 | Agentless | a GKE session namespace (`SAI-SMS-SPIFFE-JAVA`) | swa-server's IdentityExchange, using the pod's Workload Identity token |
 
