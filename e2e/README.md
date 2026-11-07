@@ -43,17 +43,18 @@ forwards stdin, so `vm.sh RUN 'cat > /tmp/x' < x` copies a file onto the VM.
 
 ### Agentless leg
 
-1. Launch `SAI-SMS-SPIFFE-JAVA` the same way.
-2. Install swa-server in the session namespace (`helm install swa-server ...`, as its walkthrough does).
-3. Render `k8s/agentless/demo.yaml` with envsubst. It needs these variables:
-   - `NS`: the session namespace
-   - `GSA`: the Workload Identity Google service account
-   - `SWA_TD`
-   - `BUNDLE_URL`: `...ca-bundles?format=pem`
-   - `JWKS_URL`
-   - `CRED_AUD`: the server group's audience
-   - `IMAGE`: pushed with `./mvnw jib:build`
-4. Run `verify.sh agentless` with `CURL_NS=<namespace>`.
+```sh
+(cd .. && ./mvnw -q package jib:build -DskipTests)      # GKE pulls the demo from Artifact Registry
+RUN=$(python3 -I scripts/cna_session.py launch SAI-SMS-SPIFFE-JAVA TRUST_DOMAIN=swa-sbs-agentless.demo)
+python3 -I scripts/cna_session.py wait "$RUN"
+scripts/gke-agentless.sh "$RUN" ~/Documents/workspace/swa-ga/swa-release-v1.2.3
+python3 -I scripts/cna_session.py destroy "$RUN"
+```
+
+`gke-agentless.sh` does the following:
+1. Installs swa-server for that release in the session namespace.
+2. Deploys alice and bob with only `SPIFFE_SWA_AGENTLESS_*` settings (no socket, no node agent).
+3. Runs `verify.sh agentless`.
 
 The swa-server image for the chosen release has to be in Artifact Registry. cna-platform's
 `deploy/swa-onboard.sh <release-dir> prod-e9p9iq prod-e9p9iq-swa-release <version> <signing-SA>` stages
@@ -63,4 +64,4 @@ it there.
 
 | Date | SWA | SPIRE | Result |
 |---|---|---|---|
-| 2026-11-07 | swa-server/swa-agent **1.2.3** | chart 0.30.4 (SPIRE 1.15.5) | `swa` 7/7, `spire` 6/6, `cross` 2/2, `rotation` 2/2 passed on session `r-deb0373e`; agentless not yet run (needs swa-server 1.2.3 in Artifact Registry) |
+| 2026-11-07 | swa-server/swa-agent **1.2.3** | chart 0.30.4 (SPIRE 1.15.5) | `swa` 7/7, `spire` 6/6, `cross` 2/2, `rotation` 2/2 passed on session `r-deb0373e`; `agentless` 4/4 passed on GKE session `r-3249af11` (swa-server 1.2.3) |

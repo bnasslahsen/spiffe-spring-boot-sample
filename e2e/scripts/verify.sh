@@ -21,7 +21,7 @@ get() {
   local url=$1; shift
   local args=()
   for kv in "$@"; do args+=(--data-urlencode "$kv"); done
-  kubectl -n "$CURL_NS" exec e2e-curl -- curl -sk --max-time 30 -G "${args[@]}" "$url"
+  kubectl -n "$CURL_NS" exec e2e-curl -- curl -sk --max-time 30 -G ${args[@]+"${args[@]}"} "$url"
 }
 
 expect() {
