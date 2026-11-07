@@ -1,0 +1,32 @@
+# Demo defaults; every value can be overridden through the environment in the e2e manifests.
+server:
+  port: 8443
+  ssl:
+    bundle: spiffe
+    client-auth: want
+management:
+  server:
+    port: 8081
+    ssl:
+      enabled: false
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+  endpoint:
+    health:
+      show-details: always
+      probes:
+        enabled: true
+  info:
+    spiffe:
+      enabled: true
+spiffe:
+  mtls:
+    server:
+      allowed-ids: ${DEMO_ALLOWED_IDS:}
+      exclude-paths: /whoami,/call/**,/api/**,/actuator/**,/error
+  jwt:
+    resource-server:
+      audiences: ${DEMO_AUDIENCE:spiffe-demo}
+      allowed-ids: ${DEMO_JWT_ALLOWED_IDS:}

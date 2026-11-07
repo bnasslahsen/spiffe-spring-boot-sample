@@ -1,0 +1,25 @@
+# Builds the starter from its private repo, then builds and tests this sample against it.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: spring-boot-spiffe/spring-boot-spiffe-starter
+          path: starter
+          token: ${{ secrets.STARTER_READ_TOKEN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Install the starter
+        run: ./starter/mvnw -B -ntp -f starter/pom.xml install -DskipTests
+      - name: Build and test the sample
+        run: ./mvnw -B -ntp verify
