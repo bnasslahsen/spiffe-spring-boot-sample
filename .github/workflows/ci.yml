@@ -1,25 +1,43 @@
-# Builds the starter from its private repo, then builds and tests this sample against it.
+# Builds the starter's main branch, then builds and tests this sample against it.
 name: CI
 on:
   push:
     branches: [main]
+    paths-ignore: ['**.md', 'e2e/**']
   pull_request:
+    paths-ignore: ['**.md', 'e2e/**']
+  # The sample tracks the starter's main, so catch starter-side breakage even when this repo is quiet.
+  schedule:
+    - cron: '0 5 * * *'
+  workflow_dispatch:
+# Supersede in-flight runs for the same ref.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  MAVEN_ARGS: -B -V --no-transfer-progress
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
           repository: spiffe-spring-boot/spiffe-spring-boot
           path: starter
-          token: ${{ secrets.STARTER_READ_TOKEN }}
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
           cache: maven
       - name: Install the starter
-        run: ./starter/mvnw -B -ntp -f starter/pom.xml install -DskipTests
+        run: ./starter/mvnw $MAVEN_ARGS -f starter/pom.xml install -DskipTests
       - name: Build and test the sample
-        run: ./mvnw -B -ntp verify
+        run: ./mvnw $MAVEN_ARGS verify
+      - name: Upload test reports
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: surefire-reports
+          path: target/surefire-reports/
