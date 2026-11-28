@@ -1,14 +1,14 @@
-package io.github.springbootspiffe.demo;
+package org.springboot.spiffe.demo;
 
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-import io.github.springbootspiffe.autoconfigure.jwt.SpiffeJwtAudienceResolver;
-import io.github.springbootspiffe.autoconfigure.jwt.SpiffeJwtClientHttpRequestInterceptor;
-import io.github.springbootspiffe.autoconfigure.web.SpiffePeer;
-import io.github.springbootspiffe.core.SpiffeIdentitySource;
-import io.github.springbootspiffe.core.X509Snapshot;
 import io.spiffe.spiffeid.SpiffeId;
+import org.springboot.spiffe.autoconfigure.jwt.SpiffeJwtAudienceResolver;
+import org.springboot.spiffe.autoconfigure.jwt.SpiffeJwtClientHttpRequestInterceptor;
+import org.springboot.spiffe.autoconfigure.web.SpiffePeer;
+import org.springboot.spiffe.core.SpiffeIdentitySource;
+import org.springboot.spiffe.core.X509Snapshot;
 
 import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.http.ResponseEntity;

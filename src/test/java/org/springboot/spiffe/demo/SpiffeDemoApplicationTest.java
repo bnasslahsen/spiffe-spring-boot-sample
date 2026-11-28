@@ -1,10 +1,10 @@
-package io.github.springbootspiffe.demo;
+package org.springboot.spiffe.demo;
 
-import io.github.springbootspiffe.core.SpiffeIdentitySource;
-import io.github.springbootspiffe.test.TestIdentitySource;
-import io.github.springbootspiffe.test.TestPki;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.springboot.spiffe.core.SpiffeIdentitySource;
+import org.springboot.spiffe.test.TestIdentitySource;
+import org.springboot.spiffe.test.TestPki;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;

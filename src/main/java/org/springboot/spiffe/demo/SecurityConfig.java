@@ -1,4 +1,4 @@
-package io.github.springbootspiffe.demo;
+package org.springboot.spiffe.demo;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
