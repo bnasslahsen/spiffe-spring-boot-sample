@@ -1,7 +1,7 @@
 # Spring Boot SPIFFE Sample
 
 This is the demo workload for
-[`spring-boot-spiffe-starter`](https://github.com/spring-boot-spiffe/spring-boot-spiffe-starter). Its
+[`spiffe-spring-boot`](https://github.com/spiffe-spring-boot/spiffe-spring-boot). Its
 SPIFFE identity comes entirely from the starter. The only SPIFFE-aware code is the controllers, which
 show what the starter exposes.
 
@@ -18,7 +18,7 @@ show what the starter exposes.
 The starter isn't published yet, so install it first:
 
 ```sh
-git clone https://github.com/spring-boot-spiffe/spring-boot-spiffe-starter && (cd spring-boot-spiffe-starter && ./mvnw install -DskipTests)
+git clone https://github.com/spiffe-spring-boot/spiffe-spring-boot && (cd spiffe-spring-boot && ./mvnw install -DskipTests)
 ./mvnw verify
 ./mvnw jib:build          # pushes europe-west1-docker.pkg.dev/prod-e9p9iq/cna/spring-boot-spiffe-demo
 ```

@@ -11,7 +11,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
         with:
-          repository: spring-boot-spiffe/spring-boot-spiffe-starter
+          repository: spiffe-spring-boot/spiffe-spring-boot
           path: starter
           token: ${{ secrets.STARTER_READ_TOKEN }}
       - uses: actions/setup-java@v4

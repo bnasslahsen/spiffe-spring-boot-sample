@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-This repo is `spring-boot-spiffe-sample`: the demo workload for `spring-boot-spiffe-starter`, plus the
+This repo is `spiffe-spring-boot-sample`: the demo workload for `spiffe-spring-boot-starter`, plus the
 end-to-end scripts (`e2e/`) that deploy it to the cna-platform k3s VM (SPIRE and swa-agent) and to
 GKE (SWA agentless). Build the starter first (`./mvnw install` in that repo), then `./mvnw verify` here.
 
