@@ -18,7 +18,7 @@
     <description>Demo workload for spiffe-spring-boot-starter: mTLS and JWT-SVID calls between workloads, against any SPIFFE Workload API (SPIRE agent, swa-agent).</description>
 
     <properties>
-        <java.version>21</java.version>
+        <java.version>25</java.version>
         <spiffe-spring-boot.version>0.1.0-SNAPSHOT</spiffe-spring-boot.version>
         <bouncycastle.version>1.82</bouncycastle.version>
         <demo.image>europe-west1-docker.pkg.dev/prod-e9p9iq/cna/spring-boot-spiffe-demo</demo.image>
@@ -80,7 +80,7 @@
                 <version>3.4.6</version>
                 <configuration>
                     <from>
-                        <image>eclipse-temurin:21-jre</image>
+                        <image>eclipse-temurin:25-jre</image>
                         <platforms>
                             <platform>
                                 <architecture>amd64</architecture>
