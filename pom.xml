@@ -15,7 +15,7 @@
     <artifactId>spiffe-spring-boot-sample</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>Spring Boot SPIFFE :: Sample</name>
-    <description>Demo workload for spiffe-spring-boot-starter: mTLS and JWT-SVID calls between workloads, against any SPIFFE Workload API (SPIRE agent, swa-agent).</description>
+    <description>Demo workload for spiffe-spring-boot-starter: mTLS and JWT-SVID calls between workloads, against any SPIFFE Workload API (such as a SPIRE agent).</description>
 
     <properties>
         <java.version>25</java.version>

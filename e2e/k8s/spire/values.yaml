@@ -1,4 +1,4 @@
-# SPIRE from spiffe/helm-charts-hardened, sized for a shared single-node k3s VM next to swa-agent.
+# SPIRE from spiffe/helm-charts-hardened, sized for a shared single-node k3s VM.
 global:
   spire:
     trustDomain: spire-e2e.demo

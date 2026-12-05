@@ -1,8 +1,6 @@
 #!/usr/bin/env bash
-# Runs where kubectl reaches the demo cluster and asserts identity, mTLS, JWT-SVID, refusals, cross-domain isolation and rotation; usage: verify.sh swa|spire|cross|rotation ...
+# Runs where kubectl reaches the demo cluster and asserts identity, mTLS, JWT-SVID, refusals and rotation; usage: verify.sh spire|rotation ...
 set -u
-SWA_TD=${SWA_TD:-swa-sbs.demo}
-SWA_NODE_GROUP=${SWA_NODE_GROUP:-k8s-workloads}
 SPIRE_TD=${SPIRE_TD:-spire-e2e.demo}
 CURL_NS=${CURL_NS:-default}
 pass=0
@@ -29,29 +27,8 @@ expect() {
   if echo "$json" | jq -e "$filter" >/dev/null 2>&1; then ok "$desc"; else ko "$desc" "$(echo "$json" | head -c 400)"; fi
 }
 
-id_swa() { echo "spiffe://$SWA_TD/$SWA_NODE_GROUP/ns/default/sa/$1"; }
 id_spire() { echo "spiffe://$SPIRE_TD/ns/spire-demo/sa/$1"; }
 svc() { echo "https://$1:8443"; }
-
-swa() {
-  local alice bob
-  alice=$(svc alice.default.svc); bob=$(svc bob.default.svc)
-  expect "SWA: alice's identity comes from swa-agent over the Workload API" "$(get "$alice/whoami")" \
-    ".spiffeId == \"$(id_swa alice)\" and .source == \"workload-api\""
-  expect "SWA: bob's identity comes from swa-agent" "$(get "$bob/whoami")" ".spiffeId == \"$(id_swa bob)\""
-  expect "SWA: alice -> bob over mTLS; bob sees alice's SPIFFE ID" \
-    "$(get "$alice/call/mtls" "target=$bob/hello")" \
-    ".status == 200 and (.body | fromjson | .caller == \"$(id_swa alice)\" and .callee == \"$(id_swa bob)\")"
-  expect "SWA: bob -> alice is refused with 403 (bob is not on alice's allow-list)" \
-    "$(get "$bob/call/mtls" "target=$alice/hello")" ".status == 403"
-  expect "SWA: alice -> bob with a JWT-SVID; bob's resource server sees sub = alice" \
-    "$(get "$alice/call/jwt" "target=$bob/api/jwt-hello" "audience=spiffe-demo")" \
-    ".status == 200 and (.body | fromjson | .caller == \"$(id_swa alice)\")"
-  expect "SWA: a JWT-SVID minted for another audience is refused with 401" \
-    "$(get "$alice/call/jwt" "target=$bob/api/jwt-hello" "audience=someone-else")" ".status == 401"
-  expect "SWA: actuator health 'spiffe' is UP" "$(get "http://bob.default.svc:8081/actuator/health/spiffe")" \
-    ".status == \"UP\" and .details.spiffeId == \"$(id_swa bob)\""
-}
 
 spire() {
   local carol dave
@@ -67,13 +44,6 @@ spire() {
     "$(get "$carol/call/jwt" "target=$dave/api/jwt-hello" "audience=spiffe-demo")" \
     ".status == 200 and (.body | fromjson | .caller == \"$(id_spire carol)\")"
   expect "SPIRE: actuator health 'spiffe' is UP" "$(get "http://dave.spire-demo.svc:8081/actuator/health/spiffe")" ".status == \"UP\""
-}
-
-cross() {
-  expect "Cross-domain: alice (SWA) -> dave (SPIRE) fails the TLS handshake" \
-    "$(get "$(svc alice.default.svc)/call/mtls" "target=$(svc dave.spire-demo.svc)/hello")" ".status == 0 and (.error | test(\"SSL|certificate|PKIX|bundle\"; \"i\"))"
-  expect "Cross-domain: carol (SPIRE) -> bob (SWA) fails the TLS handshake" \
-    "$(get "$(svc carol.spire-demo.svc)/call/mtls" "target=$(svc bob.default.svc)/hello")" ".status == 0"
 }
 
 rotation() {

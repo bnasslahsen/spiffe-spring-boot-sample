@@ -13,10 +13,6 @@ target/
 *.pem
 *.p12
 *.key
-*-service-account*.json
 .env
 .env.*
-
-e2e/env/*.env
-!e2e/env/example.env
 e2e/out/
