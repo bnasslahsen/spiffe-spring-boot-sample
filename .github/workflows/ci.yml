@@ -29,7 +29,7 @@ jobs:
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '25'
+          java-version: '17'
           cache: maven
       # setup-java caches ~/.m2/repository only; this keeps the Maven distribution the wrapper downloads.
       - name: Cache the Maven wrapper distribution
@@ -38,7 +38,7 @@ jobs:
           path: ~/.m2/wrapper
           key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties', 'starter/.mvn/wrapper/maven-wrapper.properties') }}
       - name: Install the starter
-        run: ./starter/mvnw $MAVEN_ARGS -f starter/pom.xml install -DskipTests
+        run: ./starter/mvnw $MAVEN_ARGS -f starter/pom.xml install -DskipTests -Dmaven.javadoc.skip
       - name: Build and test the sample
         run: ./mvnw $MAVEN_ARGS verify
       - name: Upload test reports
