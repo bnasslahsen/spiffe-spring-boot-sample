@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs where kubectl reaches the demo cluster and asserts identity, mTLS, JWT-SVID, refusals, cross-domain isolation and rotation; usage: verify.sh swa|spire|cross|rotation|agentless ...
+# Runs where kubectl reaches the demo cluster and asserts identity, mTLS, JWT-SVID, refusals, cross-domain isolation and rotation; usage: verify.sh swa|spire|cross|rotation ...
 set -u
 SWA_TD=${SWA_TD:-swa-sbs.demo}
 SWA_NODE_GROUP=${SWA_NODE_GROUP:-k8s-workloads}
@@ -93,16 +93,6 @@ rotation() {
   else
     ko "Rotation: ${pod}" "serial $first -> $now, restarts $restarts_before -> $restarts_after"
   fi
-}
-
-agentless() {
-  local a=${AGENTLESS_A:-https://alice:8443} b=${AGENTLESS_B:-https://bob:8443}
-  expect "Agentless: alice's identity comes from the IdentityExchange (no node agent)" "$(get "$a/whoami")" \
-    ".source == \"swa-agentless\" and (.spiffeId | startswith(\"spiffe://$SWA_TD/\"))"
-  expect "Agentless: alice -> bob over mTLS" "$(get "$a/call/mtls" "target=$b/hello")" ".status == 200"
-  expect "Agentless: alice -> bob with a JWT-SVID minted over mTLS" \
-    "$(get "$a/call/jwt" "target=$b/api/jwt-hello" "audience=spiffe-demo")" ".status == 200"
-  expect "Agentless: actuator health 'spiffe' is UP" "$(get "http://$(echo "$b" | sed -E 's#https://([^:]+):.*#\1#'):8081/actuator/health/spiffe")" ".status == \"UP\""
 }
 
 command -v jq >/dev/null || { echo "jq is required" >&2; exit 2; }

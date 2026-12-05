@@ -11,28 +11,23 @@
         <relativePath/>
     </parent>
 
-    <groupId>org.spiffe-spring-boot</groupId>
+    <groupId>io.github.bnasslahsen</groupId>
     <artifactId>spiffe-spring-boot-sample</artifactId>
     <version>0.1.0-SNAPSHOT</version>
     <name>Spring Boot SPIFFE :: Sample</name>
-    <description>Demo workload for spiffe-spring-boot-starter: mTLS and JWT-SVID calls between workloads, against SPIRE, swa-agent or agentless SWA.</description>
+    <description>Demo workload for spiffe-spring-boot-starter: mTLS and JWT-SVID calls between workloads, against any SPIFFE Workload API (SPIRE agent, swa-agent).</description>
 
     <properties>
         <java.version>21</java.version>
         <spiffe-spring-boot.version>0.1.0-SNAPSHOT</spiffe-spring-boot.version>
+        <bouncycastle.version>1.82</bouncycastle.version>
         <demo.image>europe-west1-docker.pkg.dev/prod-e9p9iq/cna/spring-boot-spiffe-demo</demo.image>
     </properties>
 
     <dependencies>
         <dependency>
-            <groupId>org.spiffe-spring-boot</groupId>
+            <groupId>io.github.bnasslahsen</groupId>
             <artifactId>spiffe-spring-boot-starter</artifactId>
-            <version>${spiffe-spring-boot.version}</version>
-        </dependency>
-        <!-- Inert until spiffe.swa.agentless.server-address is set, so one image serves all three e2e runs. -->
-        <dependency>
-            <groupId>org.spiffe-spring-boot</groupId>
-            <artifactId>spiffe-spring-boot-swa-agentless</artifactId>
             <version>${spiffe-spring-boot.version}</version>
         </dependency>
         <dependency>
@@ -53,10 +48,17 @@
         </dependency>
 
         <dependency>
-            <groupId>org.spiffe-spring-boot</groupId>
+            <groupId>io.github.bnasslahsen</groupId>
             <artifactId>spiffe-spring-boot-core</artifactId>
             <version>${spiffe-spring-boot.version}</version>
             <type>test-jar</type>
+            <scope>test</scope>
+        </dependency>
+        <!-- The core test-jar's TestPki signs certificates with Bouncy Castle, which the test-jar does not bring along. -->
+        <dependency>
+            <groupId>org.bouncycastle</groupId>
+            <artifactId>bcpkix-jdk18on</artifactId>
+            <version>${bouncycastle.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
