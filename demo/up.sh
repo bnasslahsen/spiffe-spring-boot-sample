@@ -81,7 +81,7 @@ step "5/6 bob and carol in k3s"
 cd "$REPO"
 ./mvnw -B -q -ntp -DskipTests package jib:buildTar -Ddemo.architecture="$ARCH"
 sudo k3s ctr images import target/jib-image.tar >/dev/null
-IMAGE=spiffe-spring-boot-sample:$(./mvnw -B -q help:evaluate -Dexpression=project.version -DforceStdout)
+IMAGE=spiffe-spring-boot-sample:$(sed -n '/<artifactId>spiffe-spring-boot-sample<\/artifactId>/{n;s:.*<version>\(.*\)</version>.*:\1:p;q;}' pom.xml)
 existing=$(kubectl -n spiffe-demo get deploy bob carol -o name 2>/dev/null || true)
 IMAGE=$IMAGE NODE_IP=$NODE_IP envsubst '${IMAGE} ${NODE_IP}' < "$DEMO/k8s/workloads.yaml" | kubectl apply -f - >/dev/null
 # On a re-run the image tag is unchanged, so restart the pods to pick up the image just imported.
