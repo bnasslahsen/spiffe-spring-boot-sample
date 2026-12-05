@@ -6,6 +6,47 @@ A hands-on demo of [SPIFFE Spring Boot](https://github.com/bnasslahsen/spiffe-sp
 and the same Spring Boot app running three times as **alice**, **bob** and **carol**. None of them has a line of SPIFFE
 configuration or code for its identity: the starter does it all.
 
+## Demo architecture
+
+Everything runs in Docker Compose on your machine:
+
+```
+                    ┌──────────────────┐
+                    │   SPIRE server   │   trust domain example.org: issues every SVID,
+                    │                  │   knows which Unix user is which app
+                    └────────▲─────────┘
+                             │ the agent proves itself once, with a join token
+                    ┌────────┴─────────┐
+                    │   SPIRE agent    │   serves the SPIFFE Workload API on
+                    │                  │   /run/spire/sockets/agent.sock
+                    └──▲─────▲──────▲──┘
+       Workload API    │     │      │    (a shared volume: each app sees the socket)
+           ┌───────────┘     │      └───────────┐
+   ┌───────┴───────┐ ┌───────┴───────┐ ┌────────┴──────┐
+   │     alice     │ │      bob      │ │     carol     │   the same Spring Boot app,
+   │   uid 2001    │ │   uid 2002    │ │   uid 2003    │   run as three Unix users
+   │ :8443         │ │ :9443         │ │ :10443        │
+   └───────────────┘ └───────────────┘ └───────────────┘
+     allows bob        allows alice      allows nobody     (spiffe.mtls.server.allowed-ids)
+```
+
+How an app gets its identity:
+
+1. **The agent joins the server.** A one-shot setup step asks the server for a join token and gives it to the agent;
+   the agent uses it once to prove itself, then holds its own SVID.
+2. **The apps are registered by Unix user.** The setup step also tells the server that uid 2001 is
+   `spiffe://example.org/alice`, 2002 is `bob` and 2003 is `carol`.
+3. **The starter connects to the agent.** At startup it finds the agent's socket (a well-known path, so the apps carry
+   no SPIFFE settings) and asks for its identity.
+4. **The agent checks who is asking.** It looks up the calling process, sees its Unix user, and hands back that app's
+   X.509 SVID and the trust bundle. JWT-SVIDs are fetched the same way, on demand.
+5. **The starter does the rest.** It serves HTTPS with the SVID (the `spiffe` SSL bundle), verifies callers' SVIDs
+   and SPIFFE IDs, attaches JWT-SVIDs to outgoing calls, validates incoming ones, and swaps certificates in place when
+   the agent renews them (every few minutes in this demo).
+
+The apps then talk to each other over mTLS (`https://bob:8443`, …) and you watch it from your machine with `curl`
+through the published ports.
+
 ## Run it
 
 You need Docker (Docker Desktop, Docker Engine or Podman), plus `curl` and `jq`.
@@ -41,16 +82,11 @@ alice is on `localhost:8443`, bob on `9443` and carol on `10443`. Every app serv
 | `GET /call/mtls?target=URL` | Makes the app call `URL` over mTLS |
 | `GET /call/jwt?target=URL&audience=AUD` | Makes the app call `URL` with a JWT-SVID for `AUD` |
 
-## How it works
+## Where to look
 
-[`demo/compose.yaml`](demo/compose.yaml) starts:
-
-- **spire-server**, trust domain `example.org` ([`server.conf`](demo/spire/server.conf));
-- **spire-setup**, a one-shot step that gives the agent a join token and registers each app by its Unix user
-  (alice runs as uid 2001, bob 2002, carol 2003);
-- **spire-agent**, serving the Workload API on `/run/spire/sockets/agent.sock` ([`agent.conf`](demo/spire/agent.conf));
-- **alice**, **bob** and **carol**, built from this repository, with the agent's socket mounted. The starter finds
-  that socket on its own.
+- [`demo/compose.yaml`](demo/compose.yaml): the services, the setup step and each app's Unix user and allow-list.
+- [`demo/spire/server.conf`](demo/spire/server.conf) and [`demo/spire/agent.conf`](demo/spire/agent.conf): SPIRE.
+- [`demo/tour.sh`](demo/tour.sh): the tour's commands and checks.
 
 The app's whole SPIFFE setup is in [`application.yml`](src/main/resources/application.yml):
 

@@ -3,21 +3,22 @@
 name: spiffe-demo
 
 # SPIRE's static binaries on busybox, so the setup and the agent can run small shell commands.
+x-spire-build: &spire-build
+  dockerfile_inline: |
+    FROM ghcr.io/spiffe/spire-server:1.16.0 AS server
+    FROM ghcr.io/spiffe/spire-agent:1.16.0 AS agent
+    FROM busybox:1.37
+    COPY --from=server /opt/spire/bin/spire-server /usr/bin/
+    COPY --from=agent /opt/spire/bin/spire-agent /usr/bin/
+
+# Each image is built once, by one service; the others reuse it and never look for it in a registry.
 x-spire: &spire
-  build:
-    dockerfile_inline: |
-      FROM ghcr.io/spiffe/spire-server:1.16.0 AS server
-      FROM ghcr.io/spiffe/spire-agent:1.16.0 AS agent
-      FROM busybox:1.37
-      COPY --from=server /opt/spire/bin/spire-server /usr/bin/
-      COPY --from=agent /opt/spire/bin/spire-agent /usr/bin/
   image: spiffe-demo-spire
+  pull_policy: never
 
 x-app: &app
-  build:
-    context: ..
-    dockerfile: demo/Dockerfile
   image: spiffe-demo-app
+  pull_policy: never
   depends_on:
     spire-agent:
       condition: service_healthy
@@ -33,6 +34,8 @@ x-app: &app
 services:
   spire-server:
     <<: *spire
+    build: *spire-build
+    pull_policy: build
     command: ["spire-server", "run", "-config", "/etc/spire/server.conf"]
     volumes:
       - ./spire/server.conf:/etc/spire/server.conf:ro
@@ -85,6 +88,10 @@ services:
   # alice accepts mTLS calls from bob only.
   alice:
     <<: *app
+    build:
+      context: ..
+      dockerfile: demo/Dockerfile
+    pull_policy: build
     user: "2001"
     environment:
       DEMO_ALLOWED_IDS: spiffe://example.org/bob
