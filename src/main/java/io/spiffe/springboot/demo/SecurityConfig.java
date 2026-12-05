@@ -7,7 +7,7 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.web.SecurityFilterChain;
 
-/** /api/** needs a JWT-SVID (validated by the starter's SpiffeJwtDecoder); /hello is guarded by the mTLS peer filter; the rest is open for the e2e driver. */
+/** /api/** needs a JWT-SVID (validated by the starter's SpiffeJwtDecoder); /hello is guarded by the mTLS peer filter; the rest is open for the demo tour. */
 @Configuration(proxyBeanMethods = false)
 class SecurityConfig {
 

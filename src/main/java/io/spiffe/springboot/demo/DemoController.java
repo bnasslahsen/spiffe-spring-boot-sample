@@ -18,7 +18,7 @@ import org.springframework.web.client.RestClient;
 import java.util.LinkedHashMap;
 import java.util.Map;
 
-/** The endpoints e2e/scripts/verify.sh drives: who am I, who called me over mTLS or JWT-SVID, and call a peer either way. */
+/** The endpoints demo/tour.sh drives: who am I, who called me over mTLS or JWT-SVID, and call a peer either way. */
 @RestController
 class DemoController {
 

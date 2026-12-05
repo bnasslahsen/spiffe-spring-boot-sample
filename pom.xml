@@ -21,10 +21,6 @@
         <java.version>17</java.version>
         <spiffe-spring-boot.version>0.1.0-SNAPSHOT</spiffe-spring-boot.version>
         <bouncycastle.version>1.87</bouncycastle.version>
-        <!-- The demo's image name; demo/up.sh builds it as a tarball and imports it into k3s, so no registry is needed. -->
-        <demo.image>spiffe-spring-boot-sample</demo.image>
-        <!-- The image's CPU architecture; demo/up.sh passes the VM's own (amd64 or arm64). -->
-        <demo.architecture>amd64</demo.architecture>
     </properties>
 
     <!-- The starter's snapshots are published to the Maven Central snapshot repository. -->
@@ -90,34 +86,6 @@
             <plugin>
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
-            </plugin>
-            <plugin>
-                <groupId>com.google.cloud.tools</groupId>
-                <artifactId>jib-maven-plugin</artifactId>
-                <version>3.5.3</version>
-                <configuration>
-                    <from>
-                        <image>eclipse-temurin:17-jre</image>
-                        <platforms>
-                            <platform>
-                                <architecture>${demo.architecture}</architecture>
-                                <os>linux</os>
-                            </platform>
-                        </platforms>
-                    </from>
-                    <to>
-                        <image>${demo.image}:${project.version}</image>
-                    </to>
-                    <container>
-                        <ports>
-                            <port>8443</port>
-                            <port>8081</port>
-                        </ports>
-                        <jvmFlags>
-                            <jvmFlag>-XX:MaxRAMPercentage=60</jvmFlag>
-                        </jvmFlags>
-                    </container>
-                </configuration>
             </plugin>
         </plugins>
     </build>

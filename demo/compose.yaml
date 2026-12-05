@@ -1,0 +1,114 @@
+# The whole demo in one command, `docker compose up -d --wait`: a SPIRE server and agent, and the sample app three
+# times (alice, bob, carol). Each app runs as its own Unix user, which is how the agent tells them apart.
+name: spiffe-demo
+
+# SPIRE's static binaries on busybox, so the setup and the agent can run small shell commands.
+x-spire: &spire
+  build:
+    dockerfile_inline: |
+      FROM ghcr.io/spiffe/spire-server:1.16.0 AS server
+      FROM ghcr.io/spiffe/spire-agent:1.16.0 AS agent
+      FROM busybox:1.37
+      COPY --from=server /opt/spire/bin/spire-server /usr/bin/
+      COPY --from=agent /opt/spire/bin/spire-agent /usr/bin/
+  image: spiffe-demo-spire
+
+x-app: &app
+  build:
+    context: ..
+    dockerfile: demo/Dockerfile
+  image: spiffe-demo-app
+  depends_on:
+    spire-agent:
+      condition: service_healthy
+  # The agent's socket at /run/spire/sockets/agent.sock is a path the starter probes: the apps need no SPIFFE settings.
+  volumes:
+    - spire-sockets:/run/spire/sockets:ro
+  healthcheck:
+    test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081"]
+    interval: 3s
+    retries: 60
+  restart: unless-stopped
+
+services:
+  spire-server:
+    <<: *spire
+    command: ["spire-server", "run", "-config", "/etc/spire/server.conf"]
+    volumes:
+      - ./spire/server.conf:/etc/spire/server.conf:ro
+      - spire-server-data:/var/lib/spire
+      - spire-admin:/tmp/spire-server/private
+    healthcheck:
+      test: ["CMD", "spire-server", "healthcheck"]
+      interval: 2s
+      retries: 30
+
+  # One-shot: writes the trust bundle and a join token for the agent, and registers each app by its Unix user.
+  spire-setup:
+    <<: *spire
+    depends_on:
+      spire-server:
+        condition: service_healthy
+    volumes:
+      - spire-admin:/tmp/spire-server/private
+      - spire-bootstrap:/bootstrap
+    command:
+      - sh
+      - -ec
+      - |
+        spire-server bundle show > /bootstrap/bundle.pem
+        [ -s /bootstrap/token ] || spire-server token generate -spiffeID spiffe://example.org/agent | awk '/Token/ {print $$2}' > /bootstrap/token
+        for app in alice:2001 bob:2002 carol:2003; do
+          id=spiffe://example.org/$${app%:*}
+          spire-server entry show -spiffeID $$id | grep -q 'Entry ID' ||
+            spire-server entry create -parentID spiffe://example.org/agent -spiffeID $$id -selector unix:uid:$${app#*:}
+        done
+
+  spire-agent:
+    <<: *spire
+    depends_on:
+      spire-setup:
+        condition: service_completed_successfully
+    # The unix workload attestor looks callers up by PID, so the agent shares the host's PID namespace.
+    pid: host
+    command: ["sh", "-c", "exec spire-agent run -config /etc/spire/agent.conf -joinToken $$(cat /bootstrap/token)"]
+    volumes:
+      - ./spire/agent.conf:/etc/spire/agent.conf:ro
+      - spire-bootstrap:/bootstrap:ro
+      - spire-agent-data:/var/lib/spire
+      - spire-sockets:/run/spire/sockets
+    healthcheck:
+      test: ["CMD", "spire-agent", "healthcheck", "-socketPath", "/run/spire/sockets/agent.sock"]
+      interval: 2s
+      retries: 30
+
+  # alice accepts mTLS calls from bob only.
+  alice:
+    <<: *app
+    user: "2001"
+    environment:
+      DEMO_ALLOWED_IDS: spiffe://example.org/bob
+    ports: ["8443:8443", "8081:8081"]
+
+  # bob accepts mTLS calls from alice only.
+  bob:
+    <<: *app
+    user: "2002"
+    environment:
+      DEMO_ALLOWED_IDS: spiffe://example.org/alice
+    ports: ["9443:8443"]
+
+  # carol accepts nobody over mTLS.
+  carol:
+    <<: *app
+    user: "2003"
+    environment:
+      DEMO_ALLOWED_IDS: spiffe://example.org/nobody
+    ports: ["10443:8443"]
+
+volumes:
+  spire-server-data:
+  spire-admin:
+  spire-bootstrap:
+  spire-agent-data:
+  spire-sockets:

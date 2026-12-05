@@ -1,4 +1,4 @@
-# Demo defaults; demo/k8s/workloads.yaml and demo/vm/alice.service set DEMO_ALLOWED_IDS per app.
+# Demo defaults; demo/compose.yaml sets DEMO_ALLOWED_IDS per app.
 server:
   port: 8443
   ssl:

@@ -41,23 +41,17 @@ jobs:
         with:
           name: surefire-reports
           path: target/surefire-reports/
-  # The README's walkthrough on a fresh Ubuntu runner: k3s, SPIRE, the VM agent, alice, bob and carol, then the tour.
+  # The README's demo on a fresh runner: SPIRE server and agent and the three apps with Docker Compose, then the tour.
   demo:
     needs: build
-    runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
-      - name: Set up the demo
-        run: demo/up.sh
+      - name: Start the demo
+        run: docker compose -f demo/compose.yaml up -d --wait
       - name: Take the tour
         run: demo/tour.sh --auto --rotation
-      - name: Diagnostics
+      - name: Logs
         if: failure()
-        run: |
-          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
-          kubectl get pods -A -o wide || true
-          sudo journalctl -u spire-agent --no-pager -n 100 || true
-          sudo journalctl -u alice --no-pager -n 100 || true
-          kubectl -n spiffe-demo logs deploy/bob --tail 100 || true
-          kubectl -n spire-server logs spire-server-0 -c spire-server --tail 100 || true
+        run: docker compose -f demo/compose.yaml logs --no-color

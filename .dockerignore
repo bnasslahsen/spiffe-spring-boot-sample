@@ -1,0 +1,6 @@
+# Keeps the demo image's build context to what the build needs.
+target/
+.git/
+.idea/
+demo/
+CLAUDE.md
