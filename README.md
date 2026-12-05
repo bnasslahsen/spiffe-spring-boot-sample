@@ -46,23 +46,30 @@ build a small zero-trust setup on one Ubuntu VM, then walk through what the star
 ### 1. Get an Ubuntu VM
 
 You need Ubuntu 24.04 (amd64 or arm64) with 4 CPUs, 8 GB of memory, 20 GB of disk, sudo and internet access. Any
-cloud or local VM works. On a laptop:
+cloud or local VM works. On a laptop, pick **one** of these:
 
-```sh
-# macOS (Apple silicon or Intel), with Lima: brew install lima
-limactl start --name=spiffe-demo --cpus=4 --memory=8 --disk=30 template:ubuntu-24.04
-limactl shell spiffe-demo
+- **macOS, with [Lima](https://lima-vm.io)** (`brew install lima`):
 
-# macOS, Windows or Linux, with Multipass: https://canonical.com/multipass
-multipass launch 24.04 --name spiffe-demo --cpus 4 --memory 8G --disk 30G
-multipass shell spiffe-demo
-```
+  ```sh
+  limactl start --name=spiffe-demo --cpus=4 --memory=8 --disk=30 template:ubuntu-24.04
+  limactl shell spiffe-demo
+  ```
+
+- **macOS, Windows or Linux, with [Multipass](https://canonical.com/multipass)**:
+
+  ```sh
+  multipass launch 24.04 --name spiffe-demo --cpus 4 --memory 8G --disk 30G
+  multipass shell spiffe-demo
+  ```
+
+The `shell` command opens a terminal inside the VM, where every following command runs.
 
 ### 2. Set everything up
 
-Inside the VM:
+Inside the VM, from your home directory (Lima opens the shell in your Mac's current folder, mounted read-only):
 
 ```sh
+cd ~
 git clone https://github.com/bnasslahsen/spiffe-spring-boot-sample && cd spiffe-spring-boot-sample
 demo/up.sh
 ```
