@@ -1,0 +1,30 @@
+# SPIRE (spiffe/helm-charts-hardened) for the demo: server, in-cluster agent and CSI driver on one k3s node.
+global:
+  spire:
+    trustDomain: example.org
+    clusterName: demo
+spire-server:
+  # Short-lived workload SVIDs, so the tour can show a rotation within minutes; agents keep a longer SVID.
+  defaultX509SvidTTL: 6m
+  defaultJwtSvidTTL: 5m
+  agentTTL: 1h
+  # The SPIRE agent on the VM itself (outside Kubernetes) attests with a one-time join token.
+  nodeAttestor:
+    joinToken:
+      enabled: true
+  controllerManager:
+    identities:
+      clusterSPIFFEIDs:
+        default:
+          enabled: false
+        oidc-discovery-provider:
+          enabled: false
+        test-keys:
+          enabled: false
+spire-agent:
+  workloadAttestors:
+    k8s:
+      verification:
+        type: skip
+spiffe-oidc-discovery-provider:
+  enabled: false

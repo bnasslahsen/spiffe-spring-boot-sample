@@ -1,12 +1,12 @@
-# Builds the starter's main branch, then builds and tests this sample against it.
+# Builds and tests the sample against the starter's latest snapshot, then runs the README's demo end to end.
 name: CI
 on:
   push:
     branches: [main]
-    paths-ignore: ['**.md', 'e2e/**']
+    paths-ignore: ['**.md']
   pull_request:
-    paths-ignore: ['**.md', 'e2e/**']
-  # The sample tracks the starter's main, so catch starter-side breakage even when this repo is quiet.
+    paths-ignore: ['**.md']
+  # The starter publishes a new snapshot on every push to its main: catch starter-side breakage even when this repo is quiet.
   schedule:
     - cron: '0 5 * * *'
   workflow_dispatch:
@@ -15,17 +15,13 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  MAVEN_ARGS: -B -V --no-transfer-progress
+  MAVEN_ARGS: -B -V --no-transfer-progress -U
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/checkout@v7
-        with:
-          repository: bnasslahsen/spiffe-spring-boot
-          path: starter
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
@@ -36,10 +32,8 @@ jobs:
         uses: actions/cache@v4
         with:
           path: ~/.m2/wrapper
-          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties', 'starter/.mvn/wrapper/maven-wrapper.properties') }}
-      - name: Install the starter
-        run: ./starter/mvnw $MAVEN_ARGS -f starter/pom.xml install -DskipTests -Dmaven.javadoc.skip
-      - name: Build and test the sample
+          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+      - name: Build and test
         run: ./mvnw $MAVEN_ARGS verify
       - name: Upload test reports
         if: failure()
@@ -47,3 +41,23 @@ jobs:
         with:
           name: surefire-reports
           path: target/surefire-reports/
+  # The README's walkthrough on a fresh Ubuntu runner: k3s, SPIRE, the VM agent, alice, bob and carol, then the tour.
+  demo:
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - name: Set up the demo
+        run: demo/up.sh
+      - name: Take the tour
+        run: demo/tour.sh --auto --rotation
+      - name: Diagnostics
+        if: failure()
+        run: |
+          export KUBECONFIG=/etc/rancher/k3s/k3s.yaml
+          kubectl get pods -A -o wide || true
+          sudo journalctl -u spire-agent --no-pager -n 100 || true
+          sudo journalctl -u alice --no-pager -n 100 || true
+          kubectl -n spiffe-demo logs deploy/bob --tail 100 || true
+          kubectl -n spire-server logs spire-server-0 -c spire-server --tail 100 || true

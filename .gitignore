@@ -15,4 +15,3 @@ target/
 *.key
 .env
 .env.*
-e2e/out/

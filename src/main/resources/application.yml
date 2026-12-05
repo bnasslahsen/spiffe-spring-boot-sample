@@ -1,4 +1,4 @@
-# Demo defaults; every value can be overridden through the environment in the e2e manifests.
+# Demo defaults; demo/k8s/workloads.yaml and demo/vm/alice.service set DEMO_ALLOWED_IDS per app.
 server:
   port: 8443
   ssl:
@@ -30,3 +30,6 @@ spiffe:
     resource-server:
       audiences: ${DEMO_AUDIENCE:spiffe-demo}
       allowed-ids: ${DEMO_JWT_ALLOWED_IDS:}
+  # The demo's SVIDs live 6 minutes and are renewed at half-life, under the default 5-minute threshold.
+  health:
+    min-remaining: 1m

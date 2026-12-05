@@ -20,9 +20,26 @@
     <properties>
         <java.version>17</java.version>
         <spiffe-spring-boot.version>0.1.0-SNAPSHOT</spiffe-spring-boot.version>
-        <bouncycastle.version>1.82</bouncycastle.version>
-        <demo.image>europe-west1-docker.pkg.dev/prod-e9p9iq/cna/spring-boot-spiffe-demo</demo.image>
+        <bouncycastle.version>1.87</bouncycastle.version>
+        <!-- The demo's image name; demo/up.sh builds it as a tarball and imports it into k3s, so no registry is needed. -->
+        <demo.image>spiffe-spring-boot-sample</demo.image>
+        <!-- The image's CPU architecture; demo/up.sh passes the VM's own (amd64 or arm64). -->
+        <demo.architecture>amd64</demo.architecture>
     </properties>
+
+    <!-- The starter's snapshots are published to the Maven Central snapshot repository. -->
+    <repositories>
+        <repository>
+            <id>central-snapshots</id>
+            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencies>
         <dependency>
@@ -83,7 +100,7 @@
                         <image>eclipse-temurin:17-jre</image>
                         <platforms>
                             <platform>
-                                <architecture>amd64</architecture>
+                                <architecture>${demo.architecture}</architecture>
                                 <os>linux</os>
                             </platform>
                         </platforms>
