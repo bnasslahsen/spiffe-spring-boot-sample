@@ -1,11 +1,11 @@
 # The sample app's image, built from source so the demo needs no local JDK. The starter comes from the Maven Central
-# snapshot repository.
+# snapshot repository (-U: always the latest one, even with a warm cache).
 FROM eclipse-temurin:17-jdk AS build
 WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY src src
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -DskipTests package && cp target/spiffe-spring-boot-sample-*.jar /app.jar
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -U -DskipTests package && cp target/spiffe-spring-boot-sample-*.jar /app.jar
 
 FROM eclipse-temurin:17-jre
 COPY --from=build /app.jar /app/app.jar
