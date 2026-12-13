@@ -20,7 +20,6 @@
     <properties>
         <java.version>17</java.version>
         <spiffe-spring-boot.version>0.1.0-SNAPSHOT</spiffe-spring-boot.version>
-        <bouncycastle.version>1.87</bouncycastle.version>
     </properties>
 
     <!-- The starter's snapshots are published to the Maven Central snapshot repository. -->
@@ -62,16 +61,8 @@
 
         <dependency>
             <groupId>io.github.bnasslahsen</groupId>
-            <artifactId>spiffe-spring-boot-core</artifactId>
+            <artifactId>spiffe-spring-boot-test</artifactId>
             <version>${spiffe-spring-boot.version}</version>
-            <type>test-jar</type>
-            <scope>test</scope>
-        </dependency>
-        <!-- The core test-jar's TestPki signs certificates with Bouncy Castle, which the test-jar does not bring along. -->
-        <dependency>
-            <groupId>org.bouncycastle</groupId>
-            <artifactId>bcpkix-jdk18on</artifactId>
-            <version>${bouncycastle.version}</version>
             <scope>test</scope>
         </dependency>
         <dependency>
