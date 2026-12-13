@@ -1,11 +1,11 @@
 package io.spiffe.springboot.demo;
 
 import io.spiffe.spiffeid.SpiffeId;
-import io.spiffe.springboot.autoconfigure.jwt.SpiffeJwtAudienceResolver;
-import io.spiffe.springboot.autoconfigure.jwt.SpiffeJwtClientHttpRequestInterceptor;
-import io.spiffe.springboot.autoconfigure.web.SpiffePeer;
 import io.spiffe.springboot.core.SpiffeIdentitySource;
 import io.spiffe.springboot.core.X509Snapshot;
+import io.spiffe.springboot.jwt.SpiffeJwtAudienceResolver;
+import io.spiffe.springboot.jwt.SpiffeJwtClientHttpRequestInterceptor;
+import io.spiffe.springboot.web.SpiffePeer;
 import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
