@@ -24,4 +24,20 @@ k apply -f apps.yaml
 for app in alice bob carol; do
   k -n spiffe-demo rollout status "deployment/$app" --timeout=5m
 done
-echo "Ready. Take the tour: demo/tour.sh --k8s"
+
+# A pod that is ready is not yet reachable: the cluster still has to route its service. Wait until every app answers
+# on its published port, and until alice reaches bob and carol inside the cluster.
+echo "==> waiting for the apps to answer"
+answers() { curl -sk --max-time 5 "$1" 2>/dev/null | grep -Eq "$2"; }
+for _ in $(seq 60); do
+  if answers https://localhost:8443/whoami '"spiffeId"' && answers https://localhost:9443/whoami '"spiffeId"' \
+      && answers https://localhost:10443/whoami '"spiffeId"' \
+      && answers 'https://localhost:8443/call/mtls?target=https://bob:8443/whoami' '"status": ?200' \
+      && answers 'https://localhost:8443/call/mtls?target=https://carol:8443/whoami' '"status": ?200'; then
+    echo "Ready. Take the tour: demo/tour.sh --k8s"
+    exit 0
+  fi
+  sleep 2
+done
+echo "The apps are running but do not answer on localhost:8443, 9443 and 10443." >&2
+exit 1
