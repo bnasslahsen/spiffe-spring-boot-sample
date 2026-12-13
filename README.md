@@ -60,29 +60,8 @@ docker compose down -v          # clean up
 
 ## Run it on Kubernetes
 
-The same demo runs on a local Kubernetes cluster, set up the way a real one would be: SPIRE from its
-[Helm chart](https://github.com/spiffe/helm-charts-hardened), with the SPIFFE CSI driver bringing the agent's socket into
-each pod. You need Docker, [kind](https://kind.sigs.k8s.io), `kubectl` and `helm`, plus `curl` and `jq`.
-
-```sh
-cd spiffe-spring-boot-sample/demo
-k8s/up.sh                       # a kind cluster, SPIRE, and the three apps; a few minutes the first time
-./tour.sh --k8s                 # the same tour; add --rotation to watch a live certificate rotation
-k8s/down.sh                     # deletes the cluster
-```
-
-What differs from Docker Compose is how the apps are told apart, and nothing in the apps themselves:
-
-| | Docker Compose | Kubernetes |
-|---|---|---|
-| The agent identifies an app by | its Unix user (2001, 2002, 2003) | its pod's service account (`alice`, `bob`, `carol`) |
-| The apps are registered by | a one-shot setup step | SPIRE's controller manager, from a `ClusterSPIFFEID` |
-| The socket reaches an app through | a shared volume, at `/run/spire/sockets/agent.sock` | a CSI volume, at `/spiffe-workload-api/spire-agent.sock` |
-| The app's SPIFFE configuration | none | none |
-
-The starter probes both socket paths, so the image and its `application.yml` are the same in both.
-The ports are the same too: the cluster publishes alice on `localhost:8443`, bob on `9443` and carol on `10443`.
-Stop one demo before starting the other.
+The same demo also runs on a local kind cluster, with SPIRE's Helm chart and the SPIFFE CSI driver: see
+[`demo/k8s`](demo/k8s/README.md).
 
 ## What the tour shows
 
@@ -113,9 +92,7 @@ alice is on `localhost:8443`, bob on `9443` and carol on `10443`. Every app serv
 - [`demo/compose.yaml`](demo/compose.yaml): the services, the setup step and each app's Unix user and allow-list.
 - [`demo/spire/server.conf`](demo/spire/server.conf) and [`demo/spire/agent.conf`](demo/spire/agent.conf): SPIRE.
 - [`demo/tour.sh`](demo/tour.sh): the tour's commands and checks.
-- [`demo/k8s`](demo/k8s): the Kubernetes version. [`apps.yaml`](demo/k8s/apps.yaml) has the three deployments and
-  their CSI volume, [`spire-values.yaml`](demo/k8s/spire-values.yaml) the SPIRE chart's settings and the
-  rule that gives each service account its SPIFFE ID, and [`up.sh`](demo/k8s/up.sh) the steps in order.
+- [`demo/k8s`](demo/k8s/README.md): the Kubernetes version.
 
 The app's whole SPIFFE setup is in [`application.yml`](src/main/resources/application.yml):
 
