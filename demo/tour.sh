@@ -1,9 +1,18 @@
 #!/usr/bin/env bash
 # Guided tour of the running demo: each step runs a curl command and checks the answer.
-# Usage: demo/tour.sh [--auto] [--rotation]   (--auto: no pauses; --rotation: also wait for a live SVID rotation)
+# Usage: demo/tour.sh [--auto] [--rotation] [--k8s]
+#   --auto: no pauses; --rotation: also wait for a live SVID rotation; --k8s: the demo runs on Kubernetes (demo/k8s)
 set -uo pipefail
 cd "$(dirname "$0")"
 [[ " $* " == *" --auto "* ]] && AUTO=1 || AUTO=0
+# How the agent tells the apps apart, and what identifies a running instance of alice (it changes on a restart).
+if [[ " $* " == *" --k8s "* ]]; then
+  KNOWN_BY="its Kubernetes service account"
+  instance() { kubectl --context kind-spiffe-demo -n spiffe-demo get pods -l app=alice -o jsonpath='{range .items[*]}{.metadata.uid}/{.status.containerStatuses[0].restartCount} {end}'; }
+else
+  KNOWN_BY="its Unix user"
+  instance() { docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -q alice)"; }
+fi
 ALICE=https://localhost:8443 BOB=https://localhost:9443 CAROL=https://localhost:10443
 fail=0
 
@@ -18,7 +27,7 @@ show() {
 pause() { [ "$AUTO" = 1 ] || read -rp $'\n   \033[2mPress Enter…\033[0m' _; }
 
 step "1. Every app has a SPIFFE identity, with zero configuration" \
-  "The starter finds the SPIRE agent's socket; the agent knows each app by its Unix user."
+  "The starter finds the SPIRE agent's socket; the agent knows each app by $KNOWN_BY."
 show "curl -sk $ALICE/whoami" '.spiffeId == "spiffe://example.org/alice"'
 show "curl -sk $BOB/whoami" '.spiffeId == "spiffe://example.org/bob"'; pause
 
@@ -40,10 +49,10 @@ show "curl -s http://localhost:8081/actuator/health/spiffe" '.status == "UP"'
 
 if [[ " $* " == *" --rotation "* ]]; then
   step "7. Rotation with no restart" "SVIDs live 6 minutes here; waiting for alice's to be renewed (up to 6 minutes)…"
-  started=$(docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -q alice)")
+  started=$(instance)
   first=$(curl -sk $ALICE/whoami | jq -r .serial)
   for _ in $(seq 24); do sleep 15; [ "$(curl -sk $ALICE/whoami | jq -r .serial)" != "$first" ] && break; done
-  show "curl -sk $ALICE/whoami | jq --arg s '$first' --arg t \"\$(docker inspect -f '{{.State.StartedAt}}' \$(docker compose ps -q alice))\" '{serial, previous: \$s, restarted: (\$t != \"$started\")}'" \
+  show "curl -sk $ALICE/whoami | jq --arg s '$first' --arg before '$started' --arg now \"\$(instance)\" '{serial, previous: \$s, restarted: (\$now != \$before)}'" \
     '.serial != .previous and .restarted == false'
 fi
 

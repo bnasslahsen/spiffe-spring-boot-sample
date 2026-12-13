@@ -1,0 +1,27 @@
+# Values for the SPIRE Helm chart (https://github.com/spiffe/helm-charts-hardened): a SPIRE server, an agent on every
+# node, the SPIFFE CSI driver that brings the agent's socket into pods, and the controller manager that registers pods.
+global:
+  spire:
+    trustDomain: example.org
+    clusterName: spiffe-demo
+
+spire-server:
+  controllerManager:
+    identities:
+      clusterSPIFFEIDs:
+        # The chart's default gives every pod spiffe://<trust domain>/ns/<namespace>/sa/<service account>.
+        default:
+          enabled: false
+        # The demo's apps get the IDs they have with Docker Compose: spiffe://example.org/alice, bob and carol,
+        # from their service account. Short-lived SVIDs, so the tour can show a rotation within minutes.
+        demo:
+          spiffeIDTemplate: spiffe://{{ .TrustDomain }}/{{ .PodSpec.ServiceAccountName }}
+          namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: spiffe-demo
+          ttl: 6m
+          jwtTTL: 5m
+
+# Not needed by the demo.
+spiffe-oidc-discovery-provider:
+  enabled: false

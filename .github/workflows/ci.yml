@@ -55,3 +55,25 @@ jobs:
       - name: Logs
         if: failure()
         run: docker compose -f demo/compose.yaml logs --no-color
+  # The same demo on Kubernetes: a kind cluster, SPIRE from its Helm chart with the SPIFFE CSI driver, then the tour.
+  demo-k8s:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      # kubectl and helm are on the runner; kind is installed here at a pinned version.
+      - uses: helm/kind-action@v1
+        with:
+          install_only: true
+      - name: Start the demo
+        run: demo/k8s/up.sh
+      - name: Take the tour
+        run: demo/tour.sh --auto --rotation --k8s
+      - name: Logs
+        if: failure()
+        run: |
+          kubectl --context kind-spiffe-demo get pods -A -o wide
+          kubectl --context kind-spiffe-demo -n spiffe-demo describe pods
+          kubectl --context kind-spiffe-demo -n spiffe-demo logs -l 'app in (alice,bob,carol)' --all-containers --prefix --tail=200
+          kubectl --context kind-spiffe-demo -n spire logs -l app.kubernetes.io/name=server --all-containers --prefix --tail=100
