@@ -105,12 +105,13 @@ services:
       DEMO_ALLOWED_IDS: spiffe://example.org/alice
     ports: ["9443:8443"]
 
-  # carol accepts nobody over mTLS.
+  # carol's list names nobody, in audit mode: calls pass, and carol logs those it would refuse.
   carol:
     <<: *app
     user: "2003"
     environment:
       DEMO_ALLOWED_IDS: spiffe://example.org/nobody
+      DEMO_MODE: audit
     ports: ["10443:8443"]
 
 volumes:

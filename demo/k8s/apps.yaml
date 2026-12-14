@@ -192,6 +192,8 @@ spec:
           env:
             - name: DEMO_ALLOWED_IDS
               value: spiffe://example.org/nobody
+            - name: DEMO_MODE
+              value: audit
           ports:
             - containerPort: 8443
             - containerPort: 8081

@@ -1,4 +1,4 @@
-# Demo defaults; demo/compose.yaml sets DEMO_ALLOWED_IDS per app.
+# Demo defaults; demo/compose.yaml sets DEMO_ALLOWED_IDS, and DEMO_MODE for carol, per app.
 server:
   port: 8443
   ssl:
@@ -12,7 +12,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: health,info,metrics
   endpoint:
     health:
       show-details: always
@@ -25,6 +25,10 @@ spiffe:
   mtls:
     server:
       allowed-ids: ${DEMO_ALLOWED_IDS:}
+      mode: ${DEMO_MODE:enforce}
+      rules:
+        - paths: /admin
+          allowed-ids: spiffe://example.org/carol
       exclude-paths: /whoami,/call/**,/api/**,/actuator/**,/error
   jwt:
     resource-server:

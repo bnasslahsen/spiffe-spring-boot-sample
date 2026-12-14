@@ -9,9 +9,11 @@ cd "$(dirname "$0")"
 if [[ " $* " == *" --k8s "* ]]; then
   KNOWN_BY="its Kubernetes service account"
   instance() { kubectl --context kind-spiffe-demo -n spiffe-demo get pods -l app=alice -o jsonpath='{range .items[*]}{.metadata.uid}/{.status.containerStatuses[0].restartCount} {end}'; }
+  logs() { kubectl --context kind-spiffe-demo -n spiffe-demo logs "deploy/$1"; }
 else
   KNOWN_BY="its Unix user"
   instance() { docker inspect -f '{{.State.StartedAt}}' "$(docker compose ps -q alice)"; }
+  logs() { docker compose logs --no-log-prefix "$1"; }
 fi
 ALICE=https://localhost:8443 BOB=https://localhost:9443 CAROL=https://localhost:10443
 fail=0
@@ -44,11 +46,24 @@ step "5. JWT-SVIDs" "alice calls bob's resource server with a JWT-SVID; a token 
 show "curl -sk '$ALICE/call/jwt?target=https://bob:8443/api/jwt-hello&audience=spiffe-demo'" '.status == 200 and (.body | fromjson | .caller) == "spiffe://example.org/alice"'
 show "curl -sk '$ALICE/call/jwt?target=https://bob:8443/api/jwt-hello&audience=other'" '.status == 401'; pause
 
-step "6. Actuator" "The 'spiffe' health indicator shows the identity and its expiry."
+step "6. Rules per path" "spiffe.mtls.server.rules: alice's /admin accepts carol only, ahead of alice's list, so carol gets in and bob gets 403."
+show "curl -sk '$CAROL/call/mtls?target=https://alice:8443/admin'" '.status == 200 and (.body | fromjson | .caller) == "spiffe://example.org/carol"'
+show "curl -sk '$BOB/call/mtls?target=https://alice:8443/admin'" '.status == 403'; pause
+
+step "7. Spring Security" "http.with(spiffe()): the caller's SPIFFE ID is the principal; /workload requires hasSpiffeId(alice), so bob gets 403."
+show "curl -sk '$ALICE/call/mtls?target=https://bob:8443/workload'" '.status == 200 and (.body | fromjson | .name) == "spiffe://example.org/alice"'
+show "curl -sk '$BOB/call/mtls?target=https://alice:8443/workload'" '.status == 403'; pause
+
+step "8. Audit mode" "carol's list names nobody, but spiffe.mtls.server.mode=audit: alice gets through, and carol logs what it would refuse."
+show "curl -sk '$ALICE/call/mtls?target=https://carol:8443/hello'" '.status == 200'
+show "logs carol | grep -c 'SPIFFE audit: GET /hello would be refused' | jq '{auditLines: .}'" '.auditLines >= 1'; pause
+
+step "9. Actuator" "The 'spiffe' health indicator shows the identity; the spiffe.peer.denied meter counts alice's refusals."
 show "curl -s http://localhost:8081/actuator/health/spiffe" '.status == "UP"'
+show "curl -s 'http://localhost:8081/actuator/metrics/spiffe.peer.denied?tag=mode:enforce'" '.measurements[0].value >= 2'
 
 if [[ " $* " == *" --rotation "* ]]; then
-  step "7. Rotation with no restart" "SVIDs live 6 minutes here; waiting for alice's to be renewed (up to 6 minutes)…"
+  step "10. Rotation with no restart" "SVIDs live 6 minutes here; waiting for alice's to be renewed (up to 6 minutes)…"
   started=$(instance)
   first=$(curl -sk $ALICE/whoami | jq -r .serial)
   for _ in $(seq 24); do sleep 15; [ "$(curl -sk $ALICE/whoami | jq -r .serial)" != "$first" ] && break; done
