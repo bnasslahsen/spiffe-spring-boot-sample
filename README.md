@@ -28,6 +28,7 @@ Everything runs in Docker Compose on your machine:
    │ :8443         │ │ :9443         │ │ :10443        │
    └───────────────┘ └───────────────┘ └───────────────┘
      allows bob        allows alice      allows nobody     (spiffe.mtls.server.allowed-ids)
+                                         in audit mode
 ```
 
 How an app gets its identity:
@@ -74,8 +75,11 @@ Each step prints a `curl` command, runs it and checks the answer:
 | 3 | App-to-app mTLS: alice calls bob, bob sees alice | `curl -sk 'https://localhost:8443/call/mtls?target=https://bob:8443/hello'` |
 | 4 | Authorization by SPIFFE ID: carol is not on alice's list, **403** | `curl -sk 'https://localhost:10443/call/mtls?target=https://alice:8443/hello'` |
 | 5 | JWT-SVIDs: alice calls bob's resource server; a wrong audience gets **401** | `curl -sk 'https://localhost:8443/call/jwt?target=https://bob:8443/api/jwt-hello&audience=spiffe-demo'` |
-| 6 | Health through Actuator | `curl -s http://localhost:8081/actuator/health/spiffe` |
-| 7 | Rotation with no restart (`--rotation`) | alice's SVID serial changes, same container (or pod) |
+| 6 | Rules per path: alice's `/admin` accepts carol only, ahead of alice's list; bob gets **403** | `curl -sk 'https://localhost:10443/call/mtls?target=https://alice:8443/admin'` |
+| 7 | Spring Security: `http.with(spiffe())` makes the SPIFFE ID the principal; `/workload` requires alice | `curl -sk 'https://localhost:8443/call/mtls?target=https://bob:8443/workload'` |
+| 8 | Audit mode: carol lets alice through and logs that it would refuse her | `curl -sk 'https://localhost:8443/call/mtls?target=https://carol:8443/hello'` |
+| 9 | Health and metrics through Actuator | `curl -s 'http://localhost:8081/actuator/metrics/spiffe.peer.denied?tag=mode:enforce'` |
+| 10 | Rotation with no restart (`--rotation`) | alice's SVID serial changes, same container (or pod) |
 
 alice is on `localhost:8443`, bob on `9443` and carol on `10443`. Every app serves:
 
@@ -83,6 +87,8 @@ alice is on `localhost:8443`, bob on `9443` and carol on `10443`. Every app serv
 |---|---|
 | `GET /whoami` | The app's SPIFFE ID, SVID serial and validity |
 | `GET /hello` | mTLS: the caller's SPIFFE ID via `@SpiffePeer`; **403** when the caller is not allowed |
+| `GET /admin` | The same, under a rule per path that accepts carol only |
+| `GET /workload` | Spring Security: the authenticated name and authorities; alice only |
 | `GET /api/jwt-hello` | JWT-SVID: the token's subject, validated by the starter's `JwtDecoder` |
 | `GET /call/mtls?target=URL` | Makes the app call `URL` over mTLS |
 | `GET /call/jwt?target=URL&audience=AUD` | Makes the app call `URL` with a JWT-SVID for `AUD` |
@@ -105,6 +111,10 @@ spiffe:
   mtls:
     server:
       allowed-ids: ${DEMO_ALLOWED_IDS:}   # who may call /hello
+      mode: ${DEMO_MODE:enforce}          # audit on carol: log instead of refusing
+      rules:
+        - paths: /admin                   # a list per path, tried before allowed-ids
+          allowed-ids: spiffe://example.org/carol
   jwt:
     resource-server:
       audiences: spiffe-demo
@@ -112,6 +122,8 @@ spiffe:
 
 [`DemoController`](src/main/java/io/spiffe/springboot/demo/DemoController.java) reads the caller with `@SpiffePeer`
 and calls peers with `RestClientSsl.fromBundle("spiffe")`.
+[`SecurityConfig`](src/main/java/io/spiffe/springboot/demo/SecurityConfig.java) adds `http.with(spiffe())` and
+`hasSpiffeId(...)` to a filter chain that also validates JWT-SVIDs.
 
 ## Build
 

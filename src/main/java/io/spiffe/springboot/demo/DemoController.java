@@ -8,6 +8,7 @@ import io.spiffe.springboot.jwt.SpiffeJwtClientHttpRequestInterceptor;
 import io.spiffe.springboot.web.SpiffePeer;
 import org.springframework.boot.restclient.autoconfigure.RestClientSsl;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -45,9 +46,15 @@ class DemoController {
         return body;
     }
 
-    @GetMapping("/hello")
+    @GetMapping({ "/hello", "/admin" })
     Map<String, String> hello(@SpiffePeer SpiffeId caller) {
         return Map.of("caller", caller.toString(), "callee", this.identity.spiffeId().toString());
+    }
+
+    @GetMapping("/workload")
+    Map<String, Object> workload(Authentication authentication) {
+        return Map.of("name", authentication.getName(), "authorities",
+                authentication.getAuthorities().stream().map(Object::toString).toList());
     }
 
     @GetMapping("/api/jwt-hello")
