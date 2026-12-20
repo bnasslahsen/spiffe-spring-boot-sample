@@ -1,4 +1,4 @@
-# The demo's Kubernetes cluster: one kind node, with the apps' ports published on localhost so that demo/tour.sh
+# The demo's Kubernetes cluster: one kind node, with the apps' ports published on localhost so that tour.sh
 # reaches them at the same addresses as with Docker Compose.
 kind: Cluster
 apiVersion: kind.x-k8s.io/v1alpha4

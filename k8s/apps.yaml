@@ -1,5 +1,5 @@
 # The sample app three times, as alice, bob and carol. Each has its own service account, which is how SPIRE tells them
-# apart here (demo/k8s/spire-values.yaml), and none has a SPIFFE setting: the SPIFFE CSI driver mounts the agent's socket
+# apart here (k8s/spire-values.yaml), and none has a SPIFFE setting: the SPIFFE CSI driver mounts the agent's socket
 # at /spiffe-workload-api/spire-agent.sock, a path the starter probes.
 apiVersion: v1
 kind: Namespace
@@ -31,7 +31,7 @@ spec:
       serviceAccountName: alice
       containers:
         - name: app
-          # Built by demo/k8s/up.sh and loaded into the kind node: never pulled.
+          # Built by k8s/up.sh and loaded into the kind node: never pulled.
           image: spiffe-demo-app:latest
           imagePullPolicy: Never
           env:
@@ -110,7 +110,7 @@ spec:
       serviceAccountName: bob
       containers:
         - name: app
-          # Built by demo/k8s/up.sh and loaded into the kind node: never pulled.
+          # Built by k8s/up.sh and loaded into the kind node: never pulled.
           image: spiffe-demo-app:latest
           imagePullPolicy: Never
           env:
@@ -186,7 +186,7 @@ spec:
       serviceAccountName: carol
       containers:
         - name: app
-          # Built by demo/k8s/up.sh and loaded into the kind node: never pulled.
+          # Built by k8s/up.sh and loaded into the kind node: never pulled.
           image: spiffe-demo-app:latest
           imagePullPolicy: Never
           env:

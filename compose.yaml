@@ -37,8 +37,10 @@ services:
     build: *spire-build
     pull_policy: build
     command: ["spire-server", "run", "-config", "/etc/spire/server.conf"]
+    configs:
+      - source: spire-server
+        target: /etc/spire/server.conf
     volumes:
-      - ./spire/server.conf:/etc/spire/server.conf:ro
       - spire-server-data:/var/lib/spire
       - spire-admin:/tmp/spire-server/private
     healthcheck:
@@ -75,8 +77,10 @@ services:
     # The unix workload attestor looks callers up by PID, so the agent shares the host's PID namespace.
     pid: host
     command: ["sh", "-c", "exec spire-agent run -config /etc/spire/agent.conf -joinToken $$(cat /bootstrap/token)"]
+    configs:
+      - source: spire-agent
+        target: /etc/spire/agent.conf
     volumes:
-      - ./spire/agent.conf:/etc/spire/agent.conf:ro
       - spire-bootstrap:/bootstrap:ro
       - spire-agent-data:/var/lib/spire
       - spire-sockets:/run/spire/sockets
@@ -88,9 +92,7 @@ services:
   # alice accepts mTLS calls from bob only.
   alice:
     <<: *app
-    build:
-      context: ..
-      dockerfile: demo/Dockerfile
+    build: .
     pull_policy: build
     user: "2001"
     environment:
@@ -120,3 +122,65 @@ volumes:
   spire-bootstrap:
   spire-agent-data:
   spire-sockets:
+
+configs:
+  spire-server:
+    content: |
+      # The demo's SPIRE server: trust domain example.org, agents join with a one-time join token.
+      server {
+          bind_address = "0.0.0.0"
+          bind_port = "8081"
+          trust_domain = "example.org"
+          data_dir = "/var/lib/spire"
+          log_level = "INFO"
+          # Short-lived workload SVIDs, so the tour can show a rotation within minutes; the agent keeps a longer one.
+          default_x509_svid_ttl = "6m"
+          default_jwt_svid_ttl = "5m"
+          agent_ttl = "1h"
+      }
+
+      plugins {
+          DataStore "sql" {
+              plugin_data {
+                  database_type = "sqlite3"
+                  connection_string = "/var/lib/spire/datastore.sqlite3"
+              }
+          }
+          NodeAttestor "join_token" {
+              plugin_data {}
+          }
+          KeyManager "disk" {
+              plugin_data {
+                  keys_path = "/var/lib/spire/keys.json"
+              }
+          }
+      }
+  spire-agent:
+    content: |
+      # The demo's SPIRE agent: joins the server with a join token and serves the Workload API on
+      # /run/spire/sockets/agent.sock, one of the paths the starter probes, so the apps need no SPIFFE configuration.
+      agent {
+          data_dir = "/var/lib/spire"
+          log_level = "INFO"
+          server_address = "spire-server"
+          server_port = "8081"
+          socket_path = "/run/spire/sockets/agent.sock"
+          # Written by the spire-setup service from the server bundle.
+          trust_bundle_path = "/bootstrap/bundle.pem"
+          trust_domain = "example.org"
+      }
+
+      plugins {
+          NodeAttestor "join_token" {
+              plugin_data {}
+          }
+          KeyManager "disk" {
+              plugin_data {
+                  directory = "/var/lib/spire"
+              }
+          }
+          # Identifies callers by their Unix user: each app container runs as its own uid.
+          WorkloadAttestor "unix" {
+              plugin_data {}
+          }
+      }

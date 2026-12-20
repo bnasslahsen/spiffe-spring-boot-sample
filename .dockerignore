@@ -1,6 +1,6 @@
-# Keeps the demo image's build context to what the build needs.
-target/
-.git/
-.idea/
-demo/
-CLAUDE.md
+# The image builds the app from source: only the Maven wrapper, the POM and the sources go into the build context.
+*
+!.mvn/
+!mvnw
+!pom.xml
+!src/

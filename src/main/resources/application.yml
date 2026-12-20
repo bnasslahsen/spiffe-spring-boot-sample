@@ -1,4 +1,4 @@
-# Demo defaults; demo/compose.yaml sets DEMO_ALLOWED_IDS, and DEMO_MODE for carol, per app.
+# Demo defaults; compose.yaml sets DEMO_ALLOWED_IDS, and DEMO_MODE for carol, per app.
 server:
   port: 8443
   ssl:

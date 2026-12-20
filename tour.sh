@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Guided tour of the running demo: each step runs a curl command and checks the answer.
-# Usage: demo/tour.sh [--auto] [--rotation] [--k8s]
-#   --auto: no pauses; --rotation: also wait for a live SVID rotation; --k8s: the demo runs on Kubernetes (demo/k8s)
+# Usage: ./tour.sh [--auto] [--rotation] [--k8s]
+#   --auto: no pauses; --rotation: also wait for a live SVID rotation; --k8s: the demo runs on Kubernetes (k8s)
 set -uo pipefail
 cd "$(dirname "$0")"
 [[ " $* " == *" --auto "* ]] && AUTO=1 || AUTO=0

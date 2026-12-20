@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Starts the demo on Kubernetes: a kind cluster, SPIRE from its Helm chart, and the three apps.
-# Needs docker, kind, kubectl and helm. Then: ../tour.sh --k8s    Clean up with: ./down.sh
+# Needs docker, kind, kubectl and helm. Then: ./tour.sh --k8s    Clean up with: ./down.sh
 set -euo pipefail
 cd "$(dirname "$0")"
 CLUSTER=spiffe-demo
@@ -12,7 +12,7 @@ echo "==> kind cluster '$CLUSTER'"
 kind get clusters 2>/dev/null | grep -qx "$CLUSTER" || kind create cluster --config kind.yaml --wait 120s
 
 echo "==> the app's image, built from source and loaded into the cluster"
-docker build -q -t spiffe-demo-app:latest -f ../Dockerfile ../..
+docker build -q -t spiffe-demo-app:latest ..
 kind load docker-image spiffe-demo-app:latest --name "$CLUSTER"
 
 echo "==> SPIRE: server, agent, SPIFFE CSI driver and controller manager"
@@ -34,7 +34,7 @@ for _ in $(seq 60); do
       && answers https://localhost:10443/whoami '"spiffeId"' \
       && answers 'https://localhost:8443/call/mtls?target=https://bob:8443/whoami' '"status": ?200' \
       && answers 'https://localhost:8443/call/mtls?target=https://carol:8443/whoami' '"status": ?200'; then
-    echo "Ready. Take the tour: demo/tour.sh --k8s"
+    echo "Ready. Take the tour: ./tour.sh --k8s"
     exit 0
   fi
   sleep 2

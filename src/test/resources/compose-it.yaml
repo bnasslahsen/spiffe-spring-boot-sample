@@ -1,0 +1,8 @@
+# Applied over compose.yaml by SpiffeDemoApplicationIT: no fixed host ports, so a running demo does not clash.
+services:
+  alice:
+    ports: !reset []
+  bob:
+    ports: !reset []
+  carol:
+    ports: !reset []

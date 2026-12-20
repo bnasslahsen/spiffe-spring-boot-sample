@@ -5,7 +5,7 @@ The same demo runs on a local Kubernetes cluster, set up the way a real one woul
 each pod. You need Docker, [kind](https://kind.sigs.k8s.io), `kubectl` and `helm`, plus `curl` and `jq`.
 
 ```sh
-cd spiffe-spring-boot-sample/demo
+cd spiffe-spring-boot-sample
 k8s/up.sh                       # a kind cluster, SPIRE, and the three apps; a few minutes the first time
 ./tour.sh --k8s                 # the same tour; add --rotation to watch a live certificate rotation
 k8s/down.sh                     # deletes the cluster

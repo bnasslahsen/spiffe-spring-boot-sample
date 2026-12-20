@@ -53,7 +53,7 @@ through the published ports.
 You need Docker (Docker Desktop, Docker Engine or Podman), plus `curl` and `jq`.
 
 ```sh
-git clone https://github.com/bnasslahsen/spiffe-spring-boot-sample && cd spiffe-spring-boot-sample/demo
+git clone https://github.com/bnasslahsen/spiffe-spring-boot-sample && cd spiffe-spring-boot-sample
 docker compose up -d --wait     # a few minutes the first time: it builds the app
 ./tour.sh                       # the guided tour; add --rotation to watch a live certificate rotation
 docker compose down -v          # clean up
@@ -62,7 +62,7 @@ docker compose down -v          # clean up
 ## Run it on Kubernetes
 
 The same demo also runs on a local kind cluster, with SPIRE's Helm chart and the SPIFFE CSI driver: see
-[`demo/k8s`](demo/k8s/README.md).
+[`k8s`](k8s/README.md).
 
 ## What the tour shows
 
@@ -95,10 +95,11 @@ alice is on `localhost:8443`, bob on `9443` and carol on `10443`. Every app serv
 
 ## Where to look
 
-- [`demo/compose.yaml`](demo/compose.yaml): the services, the setup step and each app's Unix user and allow-list.
-- [`demo/spire/server.conf`](demo/spire/server.conf) and [`demo/spire/agent.conf`](demo/spire/agent.conf): SPIRE.
-- [`demo/tour.sh`](demo/tour.sh): the tour's commands and checks.
-- [`demo/k8s`](demo/k8s/README.md): the Kubernetes version.
+- [`compose.yaml`](compose.yaml): the services, the setup step, each app's Unix user and allow-list, and the SPIRE
+  server and agent configuration.
+- [`Dockerfile`](Dockerfile): the app's image, built from source, so the demo needs nothing but Docker.
+- [`tour.sh`](tour.sh): the tour's commands and checks.
+- [`k8s`](k8s/README.md): the Kubernetes version.
 
 The app's whole SPIFFE setup is in [`application.yml`](src/main/resources/application.yml):
 
@@ -131,5 +132,8 @@ and calls peers with `RestClientSsl.fromBundle("spiffe")`.
 ./mvnw verify      # the starter snapshot comes from the Maven Central snapshot repository
 ```
 
-CI builds and tests the app, then runs the demo and `demo/tour.sh --auto --rotation` on every push and nightly, with
+`verify` also runs `SpiffeDemoApplicationIT`, which starts the demo's SPIRE server, agent and alice with Testcontainers
+and calls alice with SVIDs and JWT-SVIDs minted by the SPIRE server. It needs Docker, and is skipped without it.
+
+CI builds and tests the app, then runs the demo and `./tour.sh --auto --rotation` on every push and nightly, with
 Docker Compose and on Kubernetes.
