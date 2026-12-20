@@ -5,7 +5,10 @@ WORKDIR /src
 COPY .mvn .mvn
 COPY mvnw pom.xml ./
 COPY src src
-RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -U -DskipTests package && cp target/spiffe-spring-boot-sample-*.jar /app.jar
+# maven.test.skip: the tests are neither compiled nor run here. The retries ride out Maven Central's HTTP 429 answers.
+RUN --mount=type=cache,target=/root/.m2 ./mvnw -B -ntp -U -Dmaven.test.skip=true \
+        -Daether.connector.http.retryHandler.count=8 -Daether.connector.http.retryHandler.interval=10000 \
+        package && cp target/spiffe-spring-boot-sample-*.jar /app.jar
 
 FROM eclipse-temurin:17-jre
 COPY --from=build /app.jar /app/app.jar
