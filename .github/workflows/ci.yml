@@ -15,24 +15,31 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 env:
-  MAVEN_ARGS: -B -V --no-transfer-progress -U
+  # Maven Central answers bursts from shared runners with 429: retry longer, with backoff.
+  MAVEN_ARGS: >-
+    -B -V --no-transfer-progress -U
+    -Daether.connector.http.retryHandler.count=8
+    -Daether.connector.http.retryHandler.interval=10000
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # SpiffeDemoApplicationIT builds the demo's images and starts SPIRE and alice.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: '17'
-          cache: maven
-      # setup-java caches ~/.m2/repository only; this keeps the Maven distribution the wrapper downloads.
-      - name: Cache the Maven wrapper distribution
+      # Restored from the latest entry when the POM changes, so a new key does not mean downloading everything again.
+      - name: Cache Maven packages
         uses: actions/cache@v6
         with:
-          path: ~/.m2/wrapper
-          key: maven-wrapper-${{ hashFiles('.mvn/wrapper/maven-wrapper.properties') }}
+          path: |
+            ~/.m2/repository
+            ~/.m2/wrapper
+          key: maven-build-${{ hashFiles('pom.xml', '.mvn/wrapper/maven-wrapper.properties') }}
+          restore-keys: maven-build-
       - name: Build and test
         run: ./mvnw $MAVEN_ARGS verify
       - name: Upload test reports
